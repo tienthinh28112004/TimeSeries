@@ -1,1 +1,7 @@
-2026-08-13 09:12:01.645 DEBUG bai1.Bai1 - 2026-08-13T02:12:01.645416200Z | level=DEBUG | reason=flush | user=4351 | source=mock-webservice | seq=20
+2026-08-13 16:01:04.375 ERROR bai1.Bai1 - timeout: API request timed out
+2026-08-13 16:01:06.376 ERROR bai1.Bai1 - timeout: API request timed out
+2026-08-13 16:01:08.359 DEBUG bai1.Bai1 - 2026-08-13T09:01:08.359710200Z | level=DEBUG | reason=flush | user=4065 | source=mock-webservice | seq=23
+2026-08-13 16:01:10.362 INFO  bai1.Bai1 - 2026-08-13T09:01:10.362178Z | level=INFO | reason=threshold | user=4356 | source=mock-webservice | seq=24
+2026-08-13 16:01:16.365 ERROR bai1.Bai1 - content error: HTTP error 503: {"error":"temporary upstream error"}
+2026-08-13 16:01:18.375 ERROR bai1.Bai1 - timeout: API request timed out
+2026-08-13 16:01:18.392 DEBUG bai1.Bai1 - 2026-08-13T09:01:14.366891600Z | level=DEBUG | reason=final | user=4082 | source=mock-webservice | seq=26
