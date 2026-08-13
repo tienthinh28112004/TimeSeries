@@ -1,4 +1,4 @@
-# Bài 1 - Time Series
+# Time Series
 
 Dự án Time Series nén dữ liệu time-series lấy từ một mock webservice, áp dụng quy tắc chỉ ghi log khi có biến động lớn hơn `2%` so với mẫu đã ghi gần nhất, và vẫn đảm bảo dữ liệu được flush định kỳ nếu không có biến động lớn.
 
