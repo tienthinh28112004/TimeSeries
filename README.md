@@ -1,169 +1,267 @@
-# Bai 1
+# Bài 1 - Time Series
 
-Du an Maven cho bai 1: nen du lieu time-series lay tu mot mock webservice, ap dung quy tac chi ghi log khi co bien dong lon hon 2% so voi mau da ghi gan nhat, va van dam bao du lieu duoc flush dinh ky neu khong co bien dong lon.
+Dự án Time Series nén dữ liệu time-series lấy từ một mock webservice, áp dụng quy tắc chỉ ghi log khi có biến động lớn hơn `2%` so với mẫu đã ghi gần nhất, và vẫn đảm bảo dữ liệu được flush định kỳ nếu không có biến động lớn.
 
-## Tong quan
+## Tổng quan
 
-Ung dung duoc chia thanh 2 thanh phan chinh:
+Ứng dụng được chia thành 2 thành phần chính:
 
-- **Time-series compressor**: lap lich lay du lieu moi 2 giay mot lan, so sanh voi mau gan nhat da ghi log, va quyet dinh ghi `INFO` hoac `DEBUG`
-- **Mock statistics webservice**: mo phong mot API JSON noi bo tra ve field `user` ngau nhien trong khoang 4000-4500, co them loi tam thoi va tre response de test xu ly timeout/content error
+- **Time-series compressor**: lập lịch lấy dữ liệu mới mỗi 2 giây một lần, so sánh với mẫu gần nhất đã ghi log, và quyết định ghi `INFO` hoặc `DEBUG`
+- **Mock statistics webservice**: mô phỏng một API JSON nội bộ trả về trường `user` ngẫu nhiên trong khoảng `4000-4500`, có thêm lỗi tạm thời và độ trễ phản hồi để kiểm tra việc xử lý timeout và content error
 
-## Tinh nang
+## Tính năng
 
-- Lay du lieu dinh ky bang `ScheduledExecutorService`
-- Kiem tra bien dong so voi mau da ghi gan nhat
-- Neu `user` tang/giam hon 2% thi ghi log `INFO`
-- Neu chua vuot nguong thi tam giu du lieu va ghi `DEBUG` khi flush sau 12 giay
-- Neu da qua 12 giay ma chua co bien dong lon, van bat buoc ghi log
-- Xu ly loi API voi muc `ERROR` khi timeout hoac content error
-- Mo webservice mock noi bo bang `HttpServer`
-- Ghi log ra console va file, co rolling theo thoi gian va dung luong
+- Lấy dữ liệu định kỳ bằng `ScheduledExecutorService`
+- Kiểm tra biến động so với mẫu đã ghi gần nhất
+- Nếu `user` tăng hoặc giảm hơn `2%` thì ghi log `INFO`
+- Nếu chưa vượt ngưỡng thì tạm giữ dữ liệu và ghi `DEBUG` khi flush sau `12 giây`
+- Nếu đã quá `12 giây` mà chưa có biến động lớn thì vẫn bắt buộc ghi log
+- Xử lý lỗi API với mức `ERROR` khi timeout hoặc content error
+- Mở webservice mock nội bộ bằng `HttpServer`
+- Ghi log ra console và file
+- Rolling log theo thời gian và dung lượng
 
-## Cong nghe su dung
+## Công nghệ sử dụng
 
-| Thanh phan | Thu vien / Cong nghe |
+| Thành phần | Thư viện / Công nghệ |
 |---|---|
-| Ngon ngu | Java 21 |
+| Ngôn ngữ | Java 21 |
 | Build | Maven |
 | JSON | Jackson Databind 2.18.2 |
 | Logging | SLF4J + Logback 1.5.16 |
 | HTTP client | `java.net.http.HttpClient` |
 | HTTP server mock | `com.sun.net.httpserver.HttpServer` |
-| Dong goi | `maven-assembly-plugin` (`jar-with-dependencies`) |
+| Đóng gói | `maven-assembly-plugin` (`jar-with-dependencies`) |
 
-## Cau truc thu muc
+## Cấu trúc thư mục
 
-```text
-src/main/java/bai1/
-    Bai1.java                   Diem vao chuong trinh, dieu phoi luong chinh
-    DaemonThreadFactory.java    Tao thread daemon cho scheduler
-    JsonApiClient.java          Goi API JSON va parse payload
-    MockStatisticsWebService.java Mock API noi bo tra ve du lieu time-series
-    Reading.java                Model cho mot lan do/ghi nhan du lieu
-    StatisticsPayload.java      DTO JSON tra ve tu mock API
-src/main/resources/
-    logback.xml                 Cau hinh log rolling ra file va console
-```
+    src/main/java/bai1/
+        Bai1.java                         Điểm vào chương trình, điều phối luồng chính
+        DaemonThreadFactory.java          Tạo thread daemon cho scheduler
+        JsonApiClient.java                Gọi API JSON và parse payload
+        MockStatisticsWebService.java     Mock API nội bộ trả về dữ liệu time-series
+        Reading.java                      Model cho một lần đo/ghi nhận dữ liệu
+        StatisticsPayload.java            DTO JSON trả về từ mock API
+    src/main/resources/
+        logback.xml                       Cấu hình log rolling ra file và console
 
-## Cau hinh log
+## Cấu hình log
 
-File `src/main/resources/logback.xml` da cau hinh:
+File `src/main/resources/logback.xml` đã cấu hình:
 
 - Console appender
 - Rolling file appender
-- Moi file log toi da `1MB`
-- Tong dung luong toi da cua thu muc log `20MB`
-- Luu log toi da `1 ngay`
+- Mỗi file log tối đa `1MB`
+- Tổng dung lượng tối đa của thư mục log `20MB`
+- Lưu log tối đa `1 ngày`
 
-## Build va chay
+## Build và chạy
 
-### Yeu cau
+### Yêu cầu
 
 - Java 21
 - Maven 3
 
 ### Build project
 
-```bash
-mvn clean package
-```
+    mvn clean package
 
-Sau khi build xong, file jar co the chay se nam trong `target/` voi ten:
+Sau khi build xong, file JAR có thể chạy sẽ nằm trong `target/` với tên:
 
-```text
-bai1-1.0.0-jar-with-dependencies.jar
-```
+    bai1-1.0.0-jar-with-dependencies.jar
 
-### Chay chuong trinh
+### Chạy chương trình
 
-```bash
-java -jar target/bai1-1.0.0-jar-with-dependencies.jar
-```
+    java -jar target/bai1-1.0.0-jar-with-dependencies.jar
 
-Chuong trinh se:
+Chương trình sẽ:
 
-- Mo mock webservice noi bo
-- Goi API moi 2 giay
-- Quan ly log theo nguong 2%
-- Tu dong dong lai sau 1 phut theo cau hinh mac dinh trong `main`
+- Mở mock webservice nội bộ
+- Gọi API mỗi 2 giây
+- Quản lý log theo ngưỡng `2%`
+- Tự động đóng lại sau 1 phút theo cấu hình mặc định trong `main`
 
-## Luat nen du lieu
+## Luật nén dữ liệu
 
-Chuong trinh su dung quy tac:
+Chương trình sử dụng quy tắc:
 
-- Lay mau moi
-- So sanh `user` hien tai voi mau da ghi gan nhat
-- Neu bien dong lon hon `2%` thi ghi ngay log `INFO`
-- Neu chua vuot nguong thi tam giu mau va chi ghi `DEBUG` neu qua `12 giay` ma van khong co bien dong lon
-- Neu qua gioi han thoi gian thi van phai flush du lieu ra log
+1. Lấy mẫu mới.
+2. So sánh `user` hiện tại với mẫu đã ghi gần nhất.
+3. Nếu biến động lớn hơn `2%` thì ghi ngay log `INFO`.
+4. Nếu chưa vượt ngưỡng thì tạm giữ mẫu.
+5. Nếu quá `12 giây` mà vẫn không có biến động lớn thì ghi mẫu gần nhất ở mức `DEBUG`.
+6. Sau khi flush, mẫu vừa ghi trở thành mẫu dùng để so sánh cho các lần tiếp theo.
+7. Nếu quá giới hạn thời gian thì vẫn phải flush dữ liệu ra log.
 
 ## Mock API
 
-Mock webservice duoc mo tren localhost va tra ve JSON co dang:
+Mock webservice được mở trên localhost và trả về JSON có dạng:
 
-```json
-{
-  "user": 4231,
-  "source": "mock-webservice",
-  "seq": 1,
-  "updatedAt": "2026-08-13T09:00:00"
-}
-```
+    {
+      "user": 4231,
+      "source": "mock-webservice",
+      "seq": 1,
+      "updatedAt": "2026-08-13T09:00:00"
+    }
 
-### Dac diem mo phong
+### Đặc điểm mô phỏng
 
-- `user` duoc sinh ngau nhien trong khoang `4000` den `4500`
-- Cuu moi lan goi, `seq` tang dan
-- Moi so request co the gap:
-  - loi tam thoi `503`
-  - tre response de kiem tra timeout
+- `user` được sinh ngẫu nhiên trong khoảng `4000` đến `4500`
+- Sau mỗi lần gọi, `seq` tăng dần
+- Một số request có thể gặp:
+  - Lỗi tạm thời `503`
+  - Độ trễ phản hồi để kiểm tra timeout
+  - Nội dung phản hồi không hợp lệ để kiểm tra content error
 
-## Cac lop chinh
+## Các lớp chính
 
 ### `Bai1`
 
-Lop main dieu phoi toan bo chuong trinh:
+Lớp `main` điều phối toàn bộ chương trình:
 
-- Tao mock service
-- Tao HTTP client
-- Lap lich polling moi 2 giay
-- Ap dung logic nen du lieu
-- Thuc hien flush khi dung chuong trinh
+- Tạo mock service
+- Tạo HTTP client
+- Lập lịch polling mỗi 2 giây
+- Áp dụng logic nén dữ liệu
+- Thực hiện flush khi chương trình dừng
+
+### `DaemonThreadFactory`
+
+- Tạo các thread daemon cho scheduler
+- Đảm bảo các thread nền không ngăn chương trình kết thúc
 
 ### `JsonApiClient`
 
-- Goi API noi bo
-- Parse JSON bang Jackson
-- Chuyen du lieu tra ve thanh `Reading`
+- Gọi API nội bộ
+- Xử lý HTTP response
+- Kiểm tra timeout và lỗi HTTP
+- Parse JSON bằng Jackson
+- Chuyển dữ liệu trả về thành `Reading`
 
 ### `MockStatisticsWebService`
 
-- Mo HTTP server noi bo
-- Tra ve JSON mock
-- Co co che sinh loi de test
+- Mở HTTP server nội bộ
+- Trả về JSON mock
+- Sinh giá trị `user` ngẫu nhiên
+- Tăng `seq` sau mỗi request
+- Mô phỏng lỗi `503`
+- Mô phỏng độ trễ phản hồi
 
 ### `Reading`
 
-- Lu trau mot lan do du lieu
-- Co ham tinh phan tram bien dong so voi mau truoc do
+- Lưu trữ một lần đo dữ liệu
+- Lưu giá trị `user`
+- Lưu `source`, `seq` và thời gian cập nhật
+- Có logic tính phần trăm biến động so với mẫu trước đó
 
-## Vi du log
+### `StatisticsPayload`
 
-Gia tri `user` tang hon 2% se duoc ghi o muc `INFO`, con neu chua vuot nguong thi se giu lai va ghi `DEBUG` khi flush.
+- DTO dùng để ánh xạ dữ liệu JSON từ mock API
+- Chứa các trường:
+  - `user`
+  - `source`
+  - `seq`
+  - `updatedAt`
 
-Vi du:
+## Xử lý lỗi
 
-```text
-2026-08-13T09:00:00 | level=INFO | reason=first | user=4123 | source=mock-webservice | seq=1
-2026-08-13T09:00:02 | level=DEBUG | reason=flush | user=4130 | source=mock-webservice | seq=2
-2026-08-13T09:00:16 | level=DEBUG | reason=flush | user=4128 | source=mock-webservice | seq=9
-```
+Trong quá trình polling, nếu API gặp lỗi:
 
-## Ghi chu
+- Timeout sẽ được ghi log ở mức `ERROR`
+- HTTP `503` hoặc các mã lỗi khác sẽ được ghi log ở mức `ERROR`
+- JSON không đúng định dạng sẽ được xử lý như content error
+- Lỗi của một lần polling không làm dừng scheduler
+- Các lần polling tiếp theo vẫn tiếp tục được thực hiện
 
-- Du an da duoc build thanh Maven project doc lap trong `F:\Bai_1`
-- Cac file log se duoc ghi vao thu muc `logs/`
-- `MockStatisticsWebService` chi la webservice gia lap de phuc vu bai toan nen du lieu
-- Neu ban muon doi thoi gian chay, nguong % hoac tan suat poll, cac gia tri nay nam truc tiep trong `Bai1.java`
+## Ví dụ log
 
+Khi giá trị `user` tăng hoặc giảm hơn `2%`, dữ liệu sẽ được ghi ở mức `INFO`.
+
+Nếu giá trị chưa vượt ngưỡng, dữ liệu sẽ được giữ lại và ghi ở mức `DEBUG` khi đến thời điểm flush.
+
+    2026-08-13T09:00:00 | level=INFO  | reason=first | user=4123 | source=mock-webservice | seq=1
+    2026-08-13T09:00:02 | level=DEBUG | reason=flush | user=4130 | source=mock-webservice | seq=2
+    2026-08-13T09:00:16 | level=DEBUG | reason=flush | user=4128 | source=mock-webservice | seq=9
+
+## Quy trình hoạt động
+
+    Mock Statistics Service
+              |
+              | HTTP JSON
+              v
+        JsonApiClient
+              |
+              v
+           Reading
+              |
+              v
+      So sánh biến động user
+              |
+        +-----+-----+
+        |           |
+      > 2%         <= 2%
+        |           |
+        v           v
+    Ghi INFO    Giữ dữ liệu
+                    |
+              Sau 12 giây
+                    |
+                    v
+                Ghi DEBUG
+
+## Chu kỳ xử lý
+
+Mỗi `2 giây`, scheduler thực hiện:
+
+    Lấy dữ liệu
+        ↓
+    Kiểm tra response
+        ↓
+    Parse JSON
+        ↓
+    Tạo Reading
+        ↓
+    So sánh với mẫu gần nhất đã ghi
+        ↓
+    Biến động > 2%?
+        ↓
+      Có ---------------- Không
+      ↓                     ↓
+    Ghi INFO            Giữ mẫu lại
+                            ↓
+                     Đã quá 12 giây?
+                            ↓
+                          Có
+                            ↓
+                       Ghi DEBUG
+
+## Ghi chú
+
+- Chu kỳ polling mặc định là `2 giây`
+- Ngưỡng biến động là `2%`
+- Thời gian flush tối đa là `12 giây`
+- Mock service chạy nội bộ bằng `HttpServer`
+- HTTP client sử dụng `java.net.http.HttpClient`
+- JSON được xử lý bằng Jackson
+- Logging sử dụng SLF4J và Logback
+- Log được ghi đồng thời ra console và file
+- File log được rolling theo dung lượng và thời gian
+- Scheduler sử dụng daemon thread
+- Chương trình có thể tự động dừng sau khoảng thời gian được cấu hình trong `main`
+
+## Checklist nhanh
+
+1. Mock webservice trả về dữ liệu time-series
+2. Polling dữ liệu mỗi `2 giây`
+3. So sánh biến động theo ngưỡng `2%`
+4. Ghi `INFO` khi biến động lớn hơn `2%`
+5. Ghi `DEBUG` khi flush dữ liệu không vượt ngưỡng
+6. Flush bắt buộc sau `12 giây`
+7. Xử lý timeout
+8. Xử lý HTTP error
+9. Xử lý content error
+10. Ghi log ra console
+11. Ghi log ra file
+12. Rolling log theo dung lượng
+13. Rolling log theo thời gian
+14. Đóng gói JAR kèm đầy đủ thư viện
